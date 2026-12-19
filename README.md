@@ -1,11 +1,42 @@
-# Native macOS Usage Widgets (WidgetKit)
+# Native macOS Usage Widgets
 
-This dedicated repository publishes the native WidgetKit project source. The complete, sanitized source tree is available in [`macos-usage-widgets-widgetkit-source.zip`](./macos-usage-widgets-widgetkit-source.zip).
+This is the WidgetKit migration of the three desktop panels. It builds one small menu-bar host app and one WidgetKit extension with three native widgets:
 
-## Build
+- OpenCode Go: 5-hour, weekly, and monthly usage.
+- ChatGPT: membership status and a link to ChatGPT → Settings → Usage. ChatGPT membership limits have no public query API, so the widget does not invent a quota value.
+- DeepSeek API: official account balance and a clearly labeled local OpenCode daily-cost estimate.
 
-1. Download and extract the source archive.
-2. Open `MacOSUsageWidgets.xcodeproj` in Xcode and select the same Apple Development Team for both targets, or run `./install.sh` from the extracted directory.
-3. Add the three widgets from macOS **Edit Widgets**.
+## Important WidgetKit differences
 
-Requires macOS 14+ and Xcode 16.3+. The archive contains source and project files only; it does not include compiled apps, caches, API keys, login data, or machine-specific build products. See the README inside the archive for details about data sources and privacy.
+- macOS places and sizes these widgets through the system widget gallery; they no longer behave like floating windows.
+- WidgetKit controls timeline refreshes and enforces a per-widget budget. The timeline requests an update after 15 minutes, but the system may refresh later. The host app also refreshes data every 5 minutes while it is running and asks WidgetKit to reload.
+- API keys stay in the host app's local credential sources. Only quota summaries are written to the shared App Group container.
+- DeepSeek daily usage is limited to this Mac's OpenCode `providerID=deepseek` records; it excludes OpenCode Go, other devices, and other clients.
+
+## Build and install
+
+Requires macOS 14+ and Xcode 16.3+. XcodeGen is optional; the generated `.xcodeproj` is included.
+
+```bash
+./install.sh
+```
+
+Open `MacOSUsageWidgets.xcodeproj` in Xcode, choose the same Apple Development Team for both targets, and ensure the shared App Group entitlement is valid. The app group ID uses the signing Team ID prefix. Both the containing app and the widget extension must be signed for macOS to authorize their shared container.
+
+To regenerate the project after editing `project.yml`, install XcodeGen and run:
+
+```bash
+brew install xcodegen
+REGENERATE_PROJECT=1 ./build.sh
+```
+
+The host app is a menu-bar app. Launch it, then add the three widgets from macOS's **Edit Widgets** gallery and place them on the desktop under the battery widget. Keep the host app running for its 5-minute data polling; WidgetKit still decides when to render refreshed snapshots.
+
+Without a valid Apple Development Team, an unsigned build can compile but WidgetKit registration and the shared App Group will not work. The install script checks for matching host/extension signing and App Group IDs before installing.
+
+## Credentials and privacy
+
+- OpenCode Go uses the existing local OpenCode auth file.
+- DeepSeek uses `DEEPSEEK_API_KEY`, an OpenCode `deepseek` auth entry, or `~/.config/deepseek-widget/config.json`.
+- No API key, browser cookie, conversation text, or account identifier is written to the shared widget snapshot.
+- ChatGPT sign-ins and cookies are not read.

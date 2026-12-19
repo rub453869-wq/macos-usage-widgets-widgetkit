@@ -1,0 +1,21 @@
+# Xcode and Swift build products
+build/
+DerivedData/
+.build/
+.swiftpm/
+xcuserdata/
+*.xcuserstate
+*.app/
+*.dSYM/
+preview*.png
+.DS_Store
+
+# Local configuration and credentials
+.env
+.env.*
+config.json
+auth.json
+*.key
+*.pem
+*.p12
+*.mobileprovision

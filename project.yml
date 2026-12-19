@@ -1,0 +1,60 @@
+name: MacOSUsageWidgets
+options:
+  deploymentTarget:
+    macOS: "14.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MACOSX_DEPLOYMENT_TARGET: "14.0"
+targets:
+  MacOSUsageWidgets:
+    type: application
+    platform: macOS
+    sources:
+      - path: Host
+      - path: Shared/WidgetSnapshot.swift
+      - path: Shared/WidgetSnapshotStore.swift
+    dependencies:
+      - target: MacOSUsageWidgetsExtension
+        embed: true
+      - sdk: AppKit.framework
+      - sdk: SwiftUI.framework
+      - sdk: WidgetKit.framework
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.macos-usage-widgets
+        INFOPLIST_FILE: Config/Host-Info.plist
+        CODE_SIGN_ENTITLEMENTS: Config/Host.entitlements
+        WidgetAppGroupIdentifier: "$(TeamIdentifierPrefix)macos-usage-widgets"
+        OTHER_LDFLAGS: "-lsqlite3"
+        CODE_SIGN_STYLE: Automatic
+  MacOSUsageWidgetsExtension:
+    type: app-extension
+    platform: macOS
+    sources:
+      - path: WidgetExtension
+      - path: Shared/WidgetSnapshot.swift
+      - path: Shared/WidgetSnapshotStore.swift
+    dependencies:
+      - sdk: SwiftUI.framework
+      - sdk: WidgetKit.framework
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.macos-usage-widgets.extension
+        INFOPLIST_FILE: Config/WidgetExtension-Info.plist
+        CODE_SIGN_ENTITLEMENTS: Config/WidgetExtension.entitlements
+        WidgetAppGroupIdentifier: "$(TeamIdentifierPrefix)macos-usage-widgets"
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: YES
+        CODE_SIGN_STYLE: Automatic
+schemes:
+  MacOSUsageWidgets:
+    build:
+      targets:
+        MacOSUsageWidgets: all
+        MacOSUsageWidgetsExtension: all
+    run:
+      config: Debug
+    archive:
+      config: Release
