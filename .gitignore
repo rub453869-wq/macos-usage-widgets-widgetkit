@@ -9,6 +9,10 @@ xcuserdata/
 *.dSYM/
 preview*.png
 .DS_Store
+*.zip
+*.tar
+*.tar.gz
+*.tgz
 
 # Local configuration and credentials
 .env
@@ -17,5 +21,8 @@ config.json
 auth.json
 *.key
 *.pem
+*.p8
 *.p12
 *.mobileprovision
+*.jks
+*.keystore

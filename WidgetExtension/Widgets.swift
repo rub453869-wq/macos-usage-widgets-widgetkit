@@ -37,7 +37,7 @@ struct OpenCodeGoWidget: Widget {
             OpenCodeGoWidgetView(snapshot: entry.snapshot)
         }
         .configurationDisplayName("OpenCode Go 额度")
-        .description("查看 OpenCode Go 的 5 小时、每周和每月额度。")
+        .description("查看 OpenCode Go 的 5 小时、每周和每月额度及剩余重置时间。")
         .supportedFamilies([.systemMedium, .systemLarge])
         .contentMarginsDisabled()
     }

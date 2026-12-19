@@ -1,0 +1,16 @@
+#!/bin/sh
+set -u
+
+if ! git rev-parse --abbrev-ref --symbolic-full-name '@{upstream}' >/dev/null 2>&1; then
+    echo "Auto-push skipped: this branch has no configured upstream." >&2
+    exit 0
+fi
+
+printf '%s\n' "Auto-pushing the new commit to its GitHub upstream..."
+if git push; then
+    printf '%s\n' "Auto-push succeeded."
+else
+    printf '%s\n' "Auto-push failed; the commit remains local. Retry with: git push" >&2
+fi
+
+exit 0

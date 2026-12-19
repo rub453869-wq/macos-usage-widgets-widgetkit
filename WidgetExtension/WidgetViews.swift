@@ -243,6 +243,13 @@ struct OpenCodeGoWidgetView: View {
                             .font(.system(size: 16, weight: .bold, design: .rounded))
                             .monospacedDigit()
                             .foregroundStyle(WidgetTheme.remainingColor(remaining))
+                        if let reset = window.resetsAt {
+                            Text("重置 \(reset, style: .relative)")
+                                .font(.system(size: 7, weight: .medium))
+                                .foregroundStyle(WidgetTheme.muted)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.75)
+                        }
                     } else {
                         Text("--")
                             .font(.system(size: 16, weight: .bold, design: .rounded))

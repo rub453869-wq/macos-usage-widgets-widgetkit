@@ -2,7 +2,7 @@
 
 This is the WidgetKit migration of the three desktop panels. It builds one small menu-bar host app and one WidgetKit extension with three native widgets:
 
-- OpenCode Go: 5-hour, weekly, and monthly usage.
+- OpenCode Go: 5-hour, weekly, and monthly usage, with time remaining until each reset when the API provides a reset time.
 - ChatGPT: membership status and a link to ChatGPT → Settings → Usage. ChatGPT membership limits have no public query API, so the widget does not invent a quota value.
 - DeepSeek API: official account balance and a clearly labeled local OpenCode daily-cost estimate.
 
@@ -33,6 +33,16 @@ REGENERATE_PROJECT=1 ./build.sh
 The host app is a menu-bar app. Launch it, then add the three widgets from macOS's **Edit Widgets** gallery and place them on the desktop under the battery widget. Keep the host app running for its 5-minute data polling; WidgetKit still decides when to render refreshed snapshots.
 
 Without a valid Apple Development Team, an unsigned build can compile but WidgetKit registration and the shared App Group will not work. The install script checks for matching host/extension signing and App Group IDs before installing.
+
+## Automatic publishing
+
+This repository includes a local Git hook that pushes each commit to its configured GitHub upstream after the commit is created. Enable it once in a clone with:
+
+```bash
+./scripts/enable-auto-push.sh
+```
+
+Before pushing, the hook checks outgoing source files for likely credentials, personal paths, and email addresses. Only committed changes are uploaded; uncommitted edits are not. If a push fails, the commit remains local and can be retried with `git push`.
 
 ## Credentials and privacy
 
