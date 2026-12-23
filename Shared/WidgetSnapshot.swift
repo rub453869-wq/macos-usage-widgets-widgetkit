@@ -26,6 +26,11 @@ struct WidgetSnapshot: Codable {
     var deepSeekStatus: String?
 
     var chatGPTMemberActive: Bool
+    var chatGPTFiveHour: WidgetQuotaWindow?
+    var chatGPTWeekly: WidgetQuotaWindow?
+    var chatGPTPlan: String?
+    var chatGPTUsageStatus: String?
+    var chatGPTUsageHint: String?
     var updatedAt: Date?
 
     static let empty = WidgetSnapshot(
@@ -39,6 +44,11 @@ struct WidgetSnapshot: Codable {
         deepSeekTodayRequests: nil,
         deepSeekStatus: "等待主程序同步",
         chatGPTMemberActive: false,
+        chatGPTFiveHour: nil,
+        chatGPTWeekly: nil,
+        chatGPTPlan: nil,
+        chatGPTUsageStatus: "等待 OpenAI Codex 登录",
+        chatGPTUsageHint: nil,
         updatedAt: nil
     )
 }

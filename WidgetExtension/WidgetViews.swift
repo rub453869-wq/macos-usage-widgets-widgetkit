@@ -28,6 +28,15 @@ private enum WidgetDateFormat {
                 .locale(Locale(identifier: "zh_CN"))
         )
     }
+
+    static func time(_ date: Date) -> String {
+        date.formatted(
+            .dateTime
+                .hour()
+                .minute()
+                .locale(Locale(identifier: "zh_CN"))
+        )
+    }
 }
 
 private struct WidgetHeader: View {
@@ -282,71 +291,235 @@ struct ChatGPTWidgetView: View {
     @Environment(\.widgetFamily) private var family
 
     var body: some View {
-        VStack(alignment: .leading, spacing: family == .systemLarge ? 12 : 6) {
-            WidgetHeader(
-                icon: "sparkles",
-                title: "ChatGPT 额度",
-                subtitle: "剩余量请查官方 Usage",
-                tint: WidgetTheme.mint
-            )
-            HStack(spacing: 10) {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("会员状态")
-                        .font(.system(size: 9, weight: .semibold))
-                        .foregroundStyle(WidgetTheme.secondary)
-                    Text(snapshot.chatGPTMemberActive ? "已开通" : "未开通")
-                        .font(.system(size: family == .systemLarge ? 30 : 25, weight: .heavy, design: .rounded))
-                        .foregroundStyle(snapshot.chatGPTMemberActive ? WidgetTheme.mint : WidgetTheme.amber)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                }
-                Spacer(minLength: 0)
-                Image(systemName: snapshot.chatGPTMemberActive ? "checkmark.seal.fill" : "person.crop.circle.badge.questionmark")
-                    .font(.system(size: family == .systemLarge ? 31 : 26, weight: .semibold))
-                    .foregroundStyle(snapshot.chatGPTMemberActive ? WidgetTheme.mint : WidgetTheme.amber)
+        Group {
+            if family == .systemMedium {
+                mediumLayout
+            } else {
+                largeLayout
             }
-            .padding(family == .systemLarge ? 12 : 9)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(WidgetTheme.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-
-            Link(destination: URL(string: "https://chatgpt.com/")!) {
-                HStack {
-                    Label("打开 ChatGPT 查看额度", systemImage: "chart.bar.fill")
-                    Spacer(minLength: 4)
-                    Image(systemName: "arrow.up.right")
-                }
-                .font(.system(size: family == .systemLarge ? 11 : 9, weight: .semibold))
-                .foregroundStyle(WidgetTheme.mint)
-                .padding(.horizontal, 10)
-                .padding(.vertical, family == .systemLarge ? 9 : 7)
-                .background(WidgetTheme.mint.opacity(0.12), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-            }
-
-            if family == .systemLarge {
-                Text("在 ChatGPT → Settings → Usage 查看剩余额度与重置时间。小组件不会读取登录信息，也不会猜测百分比。")
-                    .font(.system(size: 9, weight: .medium))
-                    .foregroundStyle(WidgetTheme.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-
-            Spacer(minLength: 0)
-            HStack {
-                Text("状态由菜单栏开关设置")
-                Spacer()
-                if let date = snapshot.updatedAt {
-                    Text("状态更新 \(WidgetDateFormat.compact(date))")
-                }
-            }
-            .font(.system(size: 8, weight: .medium))
-            .foregroundStyle(WidgetTheme.muted)
-            .lineLimit(1)
         }
-        .padding(family == .systemLarge ? 16 : 10)
+        .padding(family == .systemLarge ? 16 : 12)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .containerBackground(
             LinearGradient(colors: [Color(red: 0.07, green: 0.15, blue: 0.14), Color(red: 0.06, green: 0.08, blue: 0.15)], startPoint: .topLeading, endPoint: .bottomTrailing),
             for: .widget
         )
+    }
+
+    private var mediumLayout: some View {
+        VStack(alignment: .leading, spacing: 7) {
+            HStack(spacing: 8) {
+                Image(systemName: "sparkles")
+                    .font(.system(size: 10, weight: .bold))
+                    .foregroundStyle(.white)
+                    .frame(width: 20, height: 20)
+                    .background(
+                        RoundedRectangle(cornerRadius: 7, style: .continuous)
+                            .fill(LinearGradient(colors: [WidgetTheme.mint, WidgetTheme.blue], startPoint: .topLeading, endPoint: .bottomTrailing))
+                    )
+
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("ChatGPT 额度")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(WidgetTheme.foreground)
+                        .lineLimit(1)
+                    Text(snapshot.chatGPTPlan.map(planName) ?? "5 小时 · 每周")
+                        .font(.system(size: 8, weight: .medium))
+                        .foregroundStyle(WidgetTheme.secondary)
+                        .lineLimit(1)
+                }
+
+                Spacer(minLength: 4)
+                Text(shortStatus)
+                    .font(.system(size: 8, weight: .semibold))
+                    .foregroundStyle(statusColor)
+                    .lineLimit(1)
+            }
+
+            HStack(spacing: 8) {
+                ChatGPTQuotaCard(title: "5 小时", window: snapshot.chatGPTFiveHour, compact: true)
+                ChatGPTQuotaCard(title: "每周", window: snapshot.chatGPTWeekly, compact: true)
+            }
+
+            HStack(spacing: 6) {
+                if let date = snapshot.updatedAt {
+                    Text("更新 \(WidgetDateFormat.time(date))")
+                        .lineLimit(1)
+                } else {
+                    Text("等待额度同步")
+                        .lineLimit(1)
+                }
+
+                Spacer(minLength: 4)
+
+                Link(destination: URL(string: "https://chatgpt.com/settings/usage")!) {
+                    Label("Usage", systemImage: "chart.bar.fill")
+                        .lineLimit(1)
+                }
+                .accessibilityLabel("打开 ChatGPT 查看额度")
+            }
+            .font(.system(size: 8, weight: .semibold))
+            .foregroundStyle(WidgetTheme.muted)
+        }
+    }
+
+    private var largeLayout: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 8) {
+                WidgetHeader(
+                    icon: "sparkles",
+                    title: "ChatGPT 额度",
+                    subtitle: snapshot.chatGPTPlan.map(planName) ?? "5 小时与每周额度",
+                    tint: WidgetTheme.mint
+                )
+                Spacer(minLength: 4)
+                statusBadge
+            }
+
+            if snapshot.chatGPTFiveHour != nil || snapshot.chatGPTWeekly != nil {
+                HStack(spacing: 10) {
+                    ChatGPTQuotaCard(title: "5 小时", window: snapshot.chatGPTFiveHour, compact: false)
+                    ChatGPTQuotaCard(title: "每周", window: snapshot.chatGPTWeekly, compact: false)
+                }
+            } else {
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(snapshot.chatGPTUsageStatus ?? "额度尚未同步")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(WidgetTheme.foreground)
+                    if let hint = snapshot.chatGPTUsageHint {
+                        Text(hint)
+                            .font(.system(size: 10, weight: .medium))
+                            .foregroundStyle(WidgetTheme.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .frame(maxWidth: .infinity, minHeight: 76, alignment: .leading)
+                .padding(12)
+                .background(WidgetTheme.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            }
+
+            Link(destination: URL(string: "https://chatgpt.com/settings/usage")!) {
+                HStack {
+                    Label("打开 ChatGPT 查看额度", systemImage: "chart.bar.fill")
+                    Spacer(minLength: 4)
+                    Image(systemName: "arrow.up.right")
+                }
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(WidgetTheme.mint)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 9)
+                .background(WidgetTheme.mint.opacity(0.12), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            }
+
+            Text("额度来自本机 OpenCode 的 Codex 登录；官方 Usage 页面可作核对。")
+                .font(.system(size: 9, weight: .medium))
+                .foregroundStyle(WidgetTheme.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            Spacer(minLength: 0)
+
+            if let date = snapshot.updatedAt {
+                Text("上次刷新 \(WidgetDateFormat.compact(date))")
+                    .font(.system(size: 8, weight: .medium))
+                    .foregroundStyle(WidgetTheme.muted)
+                    .lineLimit(1)
+            }
+        }
+    }
+
+    private var statusBadge: some View {
+        HStack(spacing: 4) {
+            Circle()
+                .fill(statusColor)
+                .frame(width: 5, height: 5)
+            Text(shortStatus)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+        }
+        .font(.system(size: 8, weight: .semibold))
+        .foregroundStyle(statusColor)
+        .padding(.horizontal, 7)
+        .padding(.vertical, 4)
+        .background(statusColor.opacity(0.1), in: Capsule())
+        .fixedSize(horizontal: true, vertical: false)
+    }
+
+    private var shortStatus: String {
+        switch snapshot.chatGPTUsageStatus {
+        case "额度已同步": return "已同步"
+        case "尚未连接 OpenAI Codex": return "需登录"
+        case "OpenAI Codex 登录无效或不兼容": return "登录失效"
+        case nil: return "待同步"
+        default: return "更新异常"
+        }
+    }
+
+    private var statusColor: Color {
+        switch snapshot.chatGPTUsageStatus {
+        case "额度已同步": return WidgetTheme.mint
+        case "OpenAI Codex 登录无效或不兼容": return WidgetTheme.red
+        default: return WidgetTheme.amber
+        }
+    }
+
+    private func planName(_ value: String) -> String {
+        switch value.lowercased() {
+        case "plus", "chatgpt_plus": return "ChatGPT Plus"
+        case "pro", "chatgpt_pro": return "ChatGPT Pro"
+        case "team", "business": return "ChatGPT Business"
+        case "enterprise": return "ChatGPT Enterprise"
+        default: return value.capitalized
+        }
+    }
+}
+
+private struct ChatGPTQuotaCard: View {
+    let title: String
+    let window: WidgetQuotaWindow?
+    let compact: Bool
+
+    private var remaining: Int {
+        guard let window else { return 0 }
+        return max(0, 100 - Int(min(max(window.percent, 0), 100).rounded()))
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: compact ? 3 : 7) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(title)
+                    .font(.system(size: compact ? 9 : 11, weight: .semibold))
+                    .foregroundStyle(WidgetTheme.secondary)
+                Spacer(minLength: 2)
+                Text(window == nil ? "--" : "\(remaining)%")
+                    .font(.system(size: compact ? 20 : 27, weight: .heavy, design: .rounded))
+                    .monospacedDigit()
+                    .foregroundStyle(window == nil ? WidgetTheme.muted : WidgetTheme.remainingColor(remaining))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+            }
+
+            if let window {
+                if !compact {
+                    ProgressView(value: Double(remaining), total: 100)
+                        .tint(WidgetTheme.remainingColor(remaining))
+                }
+                if let reset = window.resetsAt {
+                    Text("重置 \(reset, style: .relative)")
+                        .font(.system(size: compact ? 8 : 9, weight: .medium))
+                        .foregroundStyle(WidgetTheme.muted)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
+                }
+            } else {
+                Text("等待同步")
+                    .font(.system(size: compact ? 8 : 9, weight: .medium))
+                    .foregroundStyle(WidgetTheme.muted)
+            }
+        }
+        .padding(.horizontal, compact ? 9 : 12)
+        .padding(.vertical, compact ? 6 : 12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(WidgetTheme.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
 }
 

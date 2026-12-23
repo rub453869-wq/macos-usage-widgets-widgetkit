@@ -39,6 +39,31 @@ final class RefreshController: ObservableObject {
             next.openCodeStatus = failure.title
         }
 
+        switch await ChatGPTQuotaService.fetchQuota() {
+        case .success(let usage):
+            next.chatGPTFiveHour = usage.fiveHour.map {
+                WidgetQuotaWindow(percent: $0.clampedPercent, resetsAt: $0.resetsAt)
+            }
+            next.chatGPTWeekly = usage.weekly.map {
+                WidgetQuotaWindow(percent: $0.clampedPercent, resetsAt: $0.resetsAt)
+            }
+            next.chatGPTPlan = usage.plan
+            next.chatGPTUsageStatus = "额度已同步"
+            next.chatGPTUsageHint = nil
+            if let plan = usage.plan?.lowercased(),
+               !["free", "guest"].contains(plan) {
+                next.chatGPTMemberActive = true
+            }
+        case .failure(let failure):
+            next.chatGPTUsageStatus = failure.title
+            next.chatGPTUsageHint = failure.hint
+            if !failure.isTransient {
+                next.chatGPTFiveHour = nil
+                next.chatGPTWeekly = nil
+                next.chatGPTPlan = nil
+            }
+        }
+
         if let key = DeepSeekService.loadAPIKey() {
             switch await DeepSeekService.fetchBalance(apiKey: key) {
             case .success(let balance):
